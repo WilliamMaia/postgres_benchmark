@@ -1,0 +1,41 @@
+🚀 BENCHMARK POSTGRESQL - STANDARD
+================================
+📋 Configuração:
+   • Modo: Teste Padrão (10 clientes, 45s)
+   • Escala do dataset: 2 (200k registros)
+   • Duração por versão: 45s
+   • Tempo total estimado: 165s
+
+📅 Data: Sun Oct 19 13:18:42 -03 2025
+🎯 Testando PostgreSQL 15, 17 e 18 (I/O Assíncrono)
+
+🔍 Verificando dependências...
+✅ Todos os containers estão prontos
+
+🚀 Testando PostgreSQL 15...
+  📋 Preparando dataset (escala 2)...
+  📊 Executando teste padrão (10 clientes, 45s)...
+  ✅ Resultado: 7497.976611 TPS, 1.334ms latência
+
+🚀 Testando PostgreSQL 17...
+  📋 Preparando dataset (escala 2)...
+  📊 Executando teste padrão (10 clientes, 45s)...
+  ✅ Resultado: 7582.166657 TPS, 1.319ms latência
+
+🚀 Testando PostgreSQL 18 (I/O Assíncrono)...
+  📋 Preparando dataset (escala 2)...
+  📊 Executando teste padrão (10 clientes, 45s)...
+  ✅ Resultado: 7376.283554 TPS, 1.356ms latência
+
+📊 Gerando relatório HTML...
+📊 RESUMO FINAL
+===============
+
+🔹 PostgreSQL 15: 7497.976611 TPS, 1.334ms
+🔹 PostgreSQL 17: 7582.166657 TPS, 1.319ms
+🔹 PostgreSQL 18 (I/O Assíncrono): 7376.283554 TPS, 1.356ms
+
+📄 Resultados completos: reports/standard_benchmark_20251019_131842.txt
+🌐 Relatório HTML: reports/standard_benchmark_report_20251019_131842.html
+
+✅ Benchmark standard concluído com sucesso!

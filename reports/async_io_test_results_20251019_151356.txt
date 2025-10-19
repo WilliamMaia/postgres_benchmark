@@ -1,0 +1,33 @@
+🎯 TESTE REAL DE I/O ASSÍNCRONO - POSTGRESQL 18 (Escala 1000)
+============================================================
+Data: Sun Oct 19 15:13:56 -03 2025
+
+1. Configuração Aplicada
+- Ajustes agressivos para simular storage lento: shared_buffers=32MB, effective_cache_size=96MB, work_mem=2MB, random_page_cost=4, seq_page_cost=1.5, track_io_timing=on.
+- PostgreSQL 18 adicionalmente com io_workers=16 e io_max_concurrency=256.
+- Dataset analítico massivo recriado: pgbench -i -s 1000 (≈20 GB) + tabela sales_data com 100 milhões de vendas e products com 1k produtos.
+- Cache zerado entre execuções (DISCARD ALL + CHECKPOINT + pg_stat_reset) para forçar leitura física.
+
+2. Resultados Detalhados
+
+Sequential Scan Massivo (Parallel Seq Scan)
+- PostgreSQL 17: 12.126485000 s (buffers hit=1,111 read=1,135,273 dirtied=348,457 written=347,543)
+- PostgreSQL 18: 30.977506000 s (buffers hit=120 read=1,136,265 dirtied=1,136,364 written=1,116,430)
+- Diferença: PostgreSQL 18 ficou 155% mais lento
+
+JOIN Complexo (Hash Join)
+- PostgreSQL 17: 48.508487000 s (buffers hit=1,342 read=1,135,267 written=7; temp read=1,026,135 written=1,027,921)
+- PostgreSQL 18: 47.824569000 s (buffers hit=3,650 read=1,132,801; temp read=1,026,376 written=1,028,162)
+- Diferença: PostgreSQL 18 ficou 1% mais rápido
+
+COPY Bulk Insert (1M linhas)
+- PostgreSQL 17: 0.054218000 s (18,444,059 linhas/s)
+- PostgreSQL 18: 0.054664000 s (18,293,575 linhas/s)
+- Diferença: PostgreSQL 18 ficou 1% mais lento
+
+3. Observações
+- A redução drástica de buffers garantiu leituras físicas, mas evidenciou alto custo de coordenação no async I/O para sequential scans no PG18.
+- Para o JOIN massivo, o PG18 conseguiu leve vantagem, sugerindo melhor overlap de leitura durante a fase de build/probe das tabelas hash.
+- No COPY, o resultado permaneceu praticamente empatado; a leve piora no PG18 reforça que o gargalo permanece CPU/fsync no ambiente Docker + SSD.
+
+Arquivo gerado após executar ./test_real_async_io.sh com buffers reduzidos para simular storage lento.

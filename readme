@@ -1,0 +1,15 @@
+
+
+# verificar suporte ao async I/O no Postgres 18
+pg_config --configure | grep aio
+
+SHOW enable_async_io;
+
+
+# custom benchmark
+docker-compose up -d
+psql -h localhost -p 54317 -U test -d testdb -f generate_data.sql
+psql -h localhost -p 54318 -U test -d testdb -f generate_data.sql
+./custom_benchmark.sh
+
+

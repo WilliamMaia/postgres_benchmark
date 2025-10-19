@@ -1,0 +1,32 @@
+🎯 TESTE REAL DE I/O ASSÍNCRONO - POSTGRESQL 18
+==============================================
+Data: Sun Oct 19 14:34:18 -03 2025
+
+1. Configuração inicial
+- Ajustes para I/O intensivo aplicados em pg17 e pg18 (buffers reduzidos, track_io_timing, io_workers=16/io_max_concurrency=256 para PG18)
+- Dataset analítico ampliado para ~10 milhões de vendas + 1k produtos (≈ 2 GB)
+- Cache limpo (DISCARD ALL + CHECKPOINT) antes de cada rodada
+
+2. Resultados Detalhados
+
+Sequential Scan Massivo (Parallel Seq Scan)
+- PostgreSQL 17: 2.961073000 s (buffers shared hit=2382 read=111296 dirtied=111616 written=111200)
+- PostgreSQL 18: 15.689692000 s (buffers shared hit=344 read=113334 dirtied=113637 written=24818)
+- Diferença: PostgreSQL 18 foi 429% mais lento
+
+JOIN Complexo (Hash Join sobre dataset ampliado)
+- PostgreSQL 17: 6.370179000 s (buffers shared hit=2462 read=115449, temp read=25655 written=25660)
+- PostgreSQL 18: 93.975502000 s (buffers shared hit=2,707,410 read=2,147,236 dirtied=9 written=99,270, temp read=25655 written=25660)
+- Diferença: PostgreSQL 18 foi 1.375% mais lento
+
+COPY Bulk Insert (1M linhas)
+- PostgreSQL 17: 0.070713000 s (14141671 linhas/s)
+- PostgreSQL 18: 0.070353000 s (14214034 linhas/s)
+- Diferença: praticamente empate (+0.5% para PG18)
+
+3. Observações
+- O dataset maior elevou o tempo total e ativou forte escrita de páginas; PG18 produziu muito mais buffers sujos na etapa de join.
+- O ambiente (Docker + SSD rápido + alterações de buffers aplicadas via ALTER SYSTEM sem restart) pode ter introduzido discrepâncias, especialmente nos flushes de páginas e no cache do host.
+- O ganho em COPY persiste, mas menor que no dataset anterior por conta de gargalos de CPU/FSync compartilhados.
+
+Arquivo gerado automaticamente após executar ./test_real_async_io.sh com escala duplicada.

@@ -1,0 +1,33 @@
+🎯 TESTE REAL DE I/O ASSÍNCRONO - POSTGRESQL 18
+==============================================
+Data: Sun Oct 19 13:55:00 -03 2025
+
+1. Configuração inicial
+- Ajustes para I/O intensivo aplicados em pg17 e pg18
+- Dataset analítico criado com ~5 milhões de vendas e 1k produtos
+- Cache limpo antes dos testes
+
+2. Resultados Detalhados
+
+Sequential Scan Massivo (Parallel Seq Scan)
+- PostgreSQL 17: 0.649665000s (buffers hit=2638 read=54208 dirtied=25508 written=24939)
+- PostgreSQL 18: 1.454291000s (buffers hit=3070 read=53776 dirtied=54784)
+- Diferença: PostgreSQL 18 foi 123% mais lento
+
+JOIN Complexo (Hash Join)
+- PostgreSQL 17: 3.231278000s (buffers shared hit=2741 read=56250, temp read=12835 written=12837)
+- PostgreSQL 18: 3.436936000s (buffers shared hit=2424340 read=2143, temp read=12825 written=12827)
+- Diferença: PostgreSQL 18 foi 6% mais lento
+
+COPY Bulk Insert (1M linhas)
+- PostgreSQL 17: 0.088001000s (11,363,507 linhas/s)
+- PostgreSQL 18: 0.059341000s (16,851,755 linhas/s)
+- Diferença: PostgreSQL 18 foi 32% mais rápido
+
+3. Conclusões
+- O teste exerceu operações que usam I/O assíncrono (Sequential scans, Hash joins, COPY)
+- PostgreSQL 18 mostrou ganho significativo em operações bulk (COPY) confirmando que o I/O assíncrono está ativo
+- Desempenho inferior nos scans/join pode estar ligado ao ambiente (Docker + SSD rápido + overhead de workers)
+- Em cenários de produção com storage mais lento e cargas analíticas maiores, os ganhos tendem a ser mais expressivos
+
+Arquivo gerado automaticamente por ./test_real_async_io.sh

@@ -1,0 +1,33 @@
+🎯 TESTE REAL DE I/O ASSÍNCRONO - POSTGRESQL 18 (Escala 1000)
+============================================================
+Data: Sun Oct 19 14:49:14 -03 2025
+
+1. Configuração Inicial
+- Ajustes de I/O agressivos: shared_buffers=64MB, effective_cache_size=128MB, work_mem=2MB, random_page_cost=4, track_io_timing=on em ambos.
+- PostgreSQL 18 com io_workers=16 e io_max_concurrency=256.
+- Dataset analítico ampliado para ~100 milhões de vendas + 1k produtos (≈ 20 GB) com pgbench -i -s 1000.
+- Cache limpo (DISCARD ALL + CHECKPOINT + pg_stat_reset) entre os testes.
+
+2. Resultados Detalhados
+
+Sequential Scan Massivo (Parallel Seq Scan)
+- PostgreSQL 17: 13.631344000 s (buffers hit=1,596 read=1,134,782 dirtied=501,387 written=499,956)
+- PostgreSQL 18: 29.934250000 s (buffers hit=270 read=1,136,112 dirtied=1,112,650 written=1,089,113)
+- Diferença: PostgreSQL 18 foi 119% mais lento
+
+JOIN Complexo (Hash Join)
+- PostgreSQL 17: 74.905811000 s (buffers hit=1,730 read=1,134,659, temp read=256,574 written=256,629)
+- PostgreSQL 18: 70.159079000 s (buffers hit=7,703 read=1,128,690, temp read=256,568 written=256,623)
+- Diferença: PostgreSQL 18 foi 6% mais rápido
+
+COPY Bulk Insert (1M linhas)
+- PostgreSQL 17: 0.055730000 s (17,943,656 linhas/s)
+- PostgreSQL 18: 0.056923000 s (17,567,591 linhas/s)
+- Diferença: PostgreSQL 18 foi 2% mais lento
+
+3. Observações
+- O Sequential Scan continua penalizado no PG18 devido ao volume de páginas sujas/lidas e ao overhead de coordenação em ambiente Docker + SSD.
+- O Hash Join mostrou vantagem do PG18 nesta rodada (+6%), possivelmente porque o workload expôs mais leitura paralela e o agendamento assíncrono encaixou melhor.
+- COPY ficou praticamente empatado, com leve regressão no PG18 devido ao gargalo de fsync/CPU compartilhado.
+
+Arquivo gerado automaticamente após executar ./test_real_async_io.sh com dataset de 100 milhões de vendas.

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Relatório – Teste Real de I/O Assíncrono (Escala 1000)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 30px;
+            background-color: #f4f6f8;
+            color: #2c3e50;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+        }
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        h1, h2, h3 {
+            color: #1f2d3d;
+        }
+        .badge {
+            display: inline-block;
+            padding: 6px 16px;
+            background: linear-gradient(135deg, #2ecc71, #f1c40f);
+            color: #fff;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            letter-spacing: 0.4px;
+        }
+        .methodology, .summary, .conclusion {
+            background: #f8fafc;
+            border-left: 5px solid #f1c40f;
+            padding: 18px 22px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        .methodology ul, .conclusion ul {
+            padding-left: 20px;
+        }
+        .charts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            margin-top: 25px;
+        }
+        .chart-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 10px 18px rgba(31, 45, 61, 0.08);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #e0e6ed;
+            padding: 12px;
+            text-align: center;
+        }
+        th {
+            background: #f1c40f;
+            color: #fff;
+        }
+        tr:nth-child(even) {
+            background: #f6f9fc;
+        }
+        .badge-success { color: #27ae60; font-weight: bold; }
+        .badge-warning { color: #e67e22; font-weight: bold; }
+        .badge-danger { color: #e74c3c; font-weight: bold; }
+        footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+        @media (max-width: 768px) {
+            body { margin: 12px; }
+            .container { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <span class="badge">PostgreSQL 18 • I/O Assíncrono</span>
+            <h1>Relatório – Teste Real de I/O Assíncrono (Escala 1000)</h1>
+            <p><strong>Data:</strong> 19 de outubro de 2025 &mdash; <strong>Script:</strong> <code>./test_real_async_io.sh</code> (dataset 100M vendas)</p>
+        </header>
+
+        <section class="methodology">
+            <h3>🧪 Metodologia Destacada</h3>
+            <ul>
+                <li><strong>Tuning agressivo:</strong> <code>shared_buffers = 64MB</code>, <code>effective_cache_size = 128MB</code>, <code>work_mem = 2MB</code>, <code>random_page_cost = 4</code>, <code>track_io_timing = on</code>. Para o PostgreSQL 18: <code>io_workers = 16</code> e <code>io_max_concurrency = 256</code>.</li>
+                <li><strong>Dataset analítico gigante:</strong> <code>pgbench</code> com <code>-s 1000</code> (≈20 GB) + tabela <code>sales_data</code> com <strong>100 milhões</strong> de vendas e <code>products</code> com 1k produtos.</li>
+                <li><strong>Cache forçado a frio:</strong> <code>DISCARD ALL</code>, <code>CHECKPOINT</code> e <code>pg_stat_reset()</code> entre os testes para focar em I/O físico.</li>
+                <li><strong>Workloads avaliados:</strong> Parallel Sequential Scan com agregação, Hash Join massivo e COPY de 1 milhão de linhas (bulk insert).</li>
+                <li><strong>Ambiente:</strong> Containers Docker em macOS com SSD; alterações aplicadas via <code>ALTER SYSTEM</code> (sem restart, buffers efetivos ainda podem permanecer altos).</li>
+            </ul>
+        </section>
+
+        <section class="summary">
+            <h3>📊 Comparativo de Resultados</h3>
+            <div class="charts">
+                <div class="chart-card">
+                    <h4>Tempo de Execução (segundos)</h4>
+                    <canvas id="executionTimeChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h4>Throughput COPY (linhas/segundo)</h4>
+                    <canvas id="copyThroughputChart"></canvas>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Operação</th>
+                        <th>PostgreSQL 17</th>
+                        <th>PostgreSQL 18</th>
+                        <th>Variação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Sequential Scan</td>
+                        <td>13.6313 s</td>
+                        <td>29.9343 s</td>
+                        <td class="badge-danger">&minus;119%</td>
+                    </tr>
+                    <tr>
+                        <td>JOIN Complexo (Hash)</td>
+                        <td>74.9058 s</td>
+                        <td>70.1591 s</td>
+                        <td class="badge-success">+6%</td>
+                    </tr>
+                    <tr>
+                        <td>COPY (1M linhas)</td>
+                        <td>0.05573 s<br><small>17.94M linhas/s</small></td>
+                        <td>0.05692 s<br><small>17.57M linhas/s</small></td>
+                        <td class="badge-warning">&minus;2%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="conclusion">
+            <h3>🔍 Insights & Conclusões</h3>
+            <ul>
+                <li><strong>Sequential scans</strong> continuam penalizados no PostgreSQL 18 neste ambiente: o custo de coordenar I/O assíncrono + Docker/SSD supera a latência poupada.</li>
+                <li><strong>Hash joins</strong> inverteram o quadro: o PG18 ficou ~6% mais rápido, sugerindo que o agendamento assíncrono ajudou na fase de leitura/redistribuição dos blocos.</li>
+                <li><strong>COPY bulk</strong> permaneceu praticamente empatado, com leve perda para o PG18 devido a gargalos de fsync/CPU compartilhados.</li>
+                <li><strong>Interpretação:</strong> em storage muito rápido (SSD + cache do host) e em containers, o overhead dos workers fica mais aparente. Em storage de latência maior (HDD, rede, cloud) a balança tende a favorecer o PG18.</li>
+                <li><strong>Próximos passos sugeridos:</strong> reiniciar para aplicar buffers menores de fato, testar com storage mais lento e monitorar <code>pg_stat_io</code>/<code>pg_stat_bgwriter</code> para entender a atividade real dos workers.</li>
+            </ul>
+        </section>
+
+        <footer>
+            Relatório gerado automaticamente após a execução de <code>./test_real_async_io.sh</code> (escala 1000).
+        </footer>
+    </div>
+
+    <script>
+        const labels = ['Sequential Scan', 'JOIN Complexo', 'COPY'];
+        const pg17Times = [13.631344, 74.905811, 0.05573];
+        const pg18Times = [29.93425, 70.159079, 0.056923];
+        const copyThroughput = {
+            pg17: 17943656.91,
+            pg18: 17567591.3
+        };
+
+        globalThis.executionTimeChart = new Chart(document.getElementById('executionTimeChart'), {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [
+                    {
+                        label: 'PostgreSQL 17',
+                        data: pg17Times,
+                        backgroundColor: 'rgba(46, 204, 113, 0.7)',
+                        borderColor: 'rgba(46, 204, 113, 1)',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'PostgreSQL 18',
+                        data: pg18Times,
+                        backgroundColor: 'rgba(241, 196, 15, 0.7)',
+                        borderColor: 'rgba(241, 196, 15, 1)',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Tempo (segundos)'
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)} s`
+                        }
+                    }
+                }
+            }
+        });
+
+        globalThis.copyThroughputChart = new Chart(document.getElementById('copyThroughputChart'), {
+            type: 'bar',
+            data: {
+                labels: ['COPY (1M linhas)'],
+                datasets: [
+                    {
+                        label: 'PostgreSQL 17',
+                        data: [copyThroughput.pg17],
+                        backgroundColor: 'rgba(46, 204, 113, 0.7)',
+                        borderColor: 'rgba(46, 204, 113, 1)',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'PostgreSQL 18',
+                        data: [copyThroughput.pg18],
+                        backgroundColor: 'rgba(241, 196, 15, 0.7)',
+                        borderColor: 'rgba(241, 196, 15, 1)',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Linhas por segundo'
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString('pt-BR')} linhas/s`
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

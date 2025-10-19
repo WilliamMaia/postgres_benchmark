@@ -1,0 +1,49 @@
+version: "3.9"
+
+services:
+  pg15:
+    image: postgres:15-alpine
+    container_name: pg15
+    ports:
+      - "54315:5432"
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: testdb
+    volumes:
+      - pg15_data:/var/lib/postgresql/data
+      - ./postgresql15.conf:/etc/postgresql/postgresql.conf
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf
+
+  pg17:
+    image: postgres:17-alpine
+    container_name: pg17
+    ports:
+      - "54317:5432"
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: testdb
+    volumes:
+      - pg17_data:/var/lib/postgresql/data
+      - ./postgresql17.conf:/etc/postgresql/postgresql.conf
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf
+
+  pg18:
+    image: postgres:18-alpine
+    container_name: pg18
+    ports:
+      - "54318:5432"
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: testdb
+    volumes:
+      - pg18_data:/var/lib/postgresql/data
+      - ./postgresql18.conf:/etc/postgresql/postgresql.conf
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf
+
+volumes:
+  pg15_data:
+  pg17_data:
+  pg18_data:
